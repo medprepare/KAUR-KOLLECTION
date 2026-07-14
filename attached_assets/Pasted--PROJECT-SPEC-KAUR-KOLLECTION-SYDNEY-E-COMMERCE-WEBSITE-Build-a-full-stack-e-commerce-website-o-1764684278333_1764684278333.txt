@@ -1,0 +1,560 @@
+# PROJECT SPEC: KAUR KOLLECTION SYDNEY – E-COMMERCE WEBSITE
+
+Build a full-stack e-commerce website on Replit for **Kaur Kollection Sydney**, inspired by the structure and feel of **Uphar Handicrafts**, but much simpler to operate for a 50+ store owner.
+
+The system must include:
+
+- A **public storefront** for customers
+- A **very simple admin dashboard** for the store owner
+- **Stripe Checkout** for payments (dynamic pricing from our own database)
+- **Camera-based product photo capture**, with **automatic background removal** before saving
+- **Supabase** as database and file storage
+
+The owner should **never need to open Stripe or Supabase** for day-to-day tasks. All common operations must be doable from the admin panel.
+
+---
+
+## 1. ROLES
+
+### 1.1 Customer (Shopper)
+- Browses products and categories
+- Adds items to cart
+- Checks out via Stripe Checkout
+- Receives confirmation page after successful payment
+
+### 1.2 Admin (Store Owner)
+- Logs into admin dashboard (simple username + password or email login)
+- Adds products using phone camera or file upload
+- Sees live preview of background-removed images
+- Edits and deletes existing products
+- Views and filters orders
+- Marks orders as “Shipped”
+- Adjusts simple configuration options (currency, shipping fee, banners, etc.)
+
+No multi-role system is needed beyond **Customer** and **Admin**.
+
+---
+
+## 2. HIGH-LEVEL ARCHITECTURE (FUNCTIONAL)
+
+- Frontend: React (public storefront + admin dashboard)
+- Backend: Node.js + Express (API server)
+- Database: Supabase Postgres
+- File Storage: Supabase Storage (for product images)
+- Payments: Stripe Checkout (one-time payments only)
+- Image Background Removal: External API (e.g. ClipDrop / Remove.bg / similar)
+- Hosting: Replit (single project containing both frontend and backend)
+
+---
+
+## 3. PUBLIC WEBSITE FUNCTIONALITY
+
+### 3.1 Homepage
+
+Design goals: Look like an Indian clothing/handicraft site similar to Uphar Handicrafts, but simpler.
+
+Sections:
+
+1. **Header**
+   - Logo (Kaur Kollection Sydney)
+   - Navigation:
+     - Home
+     - Shop All
+     - Categories (dropdown)
+     - Contact / WhatsApp
+     - Cart (with item count)
+
+2. **Hero Banner**
+   - Large background image of Indian ethnic wear / handicrafts
+   - Overlay text such as:
+     - “Kaur Kollection Sydney”
+     - “Indian Clothing, Juttis & Home Decor”
+
+3. **Featured Categories Section**
+   - Card-style links for:
+     - Suits & Salwar Kameez
+     - Kurtis & Tops
+     - Sarees
+     - Dupattas & Shawls
+     - Juttis & Footwear
+     - Kidswear
+     - Home & Decor
+     - Kitchen & Household
+
+4. **Best Sellers**
+   - Grid of 4–8 products flagged as “featured”
+   - Each product card shows:
+     - Main image
+     - Title
+     - Price
+     - “View Details” button
+
+5. **New Arrivals**
+   - Recently added products (sorted by created date, descending)
+
+6. **Footer**
+   - Contact details
+   - Social media links (Instagram etc.)
+   - Basic links: Shipping, Returns, Privacy Policy
+
+---
+
+### 3.2 Category Listing Pages
+
+Route: `/category/:categorySlug`
+
+Functionality:
+
+- Displays a grid of all products matching that category.
+- Each card shows:
+  - Product image
+  - Title
+  - Price (and MRP if available)
+- Filters on the left/top:
+  - Price range slider
+  - Size filter (e.g. S, M, L, XL, XXL)
+  - Color filter (e.g. Red, Green, Blue, Black, White)
+  - Material (e.g. Cotton, Rayon, Silk Blend)
+- Sorting options:
+  - Newest first
+  - Price: low to high
+  - Price: high to low
+
+---
+
+### 3.3 Product Detail Page
+
+Route: `/product/:productIdOrSlug`
+
+Functionality:
+
+- Main image (with zoom on hover/tap)
+- Thumbnail gallery if multiple images exist
+- Product title
+- SKU (optional, small text)
+- Price (and optional MRP / “You Save”)
+- Category
+- Short description (1–3 paragraphs)
+- Variant controls:
+  - Size selector (if sizes exist)
+  - Color selector (if colors exist)
+- Quantity selector
+- Buttons:
+  - “Add to Cart”
+  - “Buy Now” (directly opens Stripe Checkout)
+- Additional info:
+  - Fabric / Material
+  - Care instructions
+  - Origin (e.g. Imported from India)
+- Optional: “Message us on WhatsApp” button that opens a pre-filled message with product name.
+
+---
+
+### 3.4 Cart Page
+
+Route: `/cart`
+
+Functionality:
+
+- Shows list of items currently in cart:
+  - Thumbnail
+  - Title
+  - Selected size/color (if applicable)
+  - Price
+  - Quantity (editable)
+  - Line total
+- Summary section:
+  - Subtotal
+  - Shipping fee (flat or condition based)
+  - Estimated total
+- Actions:
+  - Update quantities
+  - Remove items
+  - “Proceed to Checkout” → create Stripe Checkout session via backend and redirect
+
+Cart data can be stored in client-side state (e.g. localStorage) until checkout.
+
+---
+
+### 3.5 Checkout & Order Confirmation
+
+Flow:
+
+1. Customer clicks “Proceed to Checkout” in cart.
+2. Frontend calls backend checkout endpoint with cart items.
+3. Backend:
+   - Calculates total amount
+   - Creates Stripe Checkout session with dynamic line items
+   - Returns Stripe session URL
+4. Frontend redirects customer to Stripe Checkout URL.
+5. After successful payment, Stripe redirects user back to:
+   - `https://.../order-confirmed?session_id=XYZ`
+
+Order Confirmation Page (`/order-confirmed`):
+
+- Retrieves order info by `session_id` or shows generic success message if minimal info.
+- Displays:
+  - Thank you message
+  - Order ID
+  - Summary of purchased items
+  - Total amount
+  - Basic shipping info (if available)
+- Encourages user to follow on Instagram or WhatsApp for future updates.
+
+---
+
+## 4. ADMIN DASHBOARD FUNCTIONALITY
+
+The admin dashboard must be extremely simple and designed for a 50+ user.
+
+Route base: `/admin`
+
+### 4.1 Admin Login
+
+- Simple login form:
+  - Email / Username
+  - Password
+- Optionally, use Supabase Auth.
+- Once logged in, admin sees a **Dashboard Home**.
+
+---
+
+### 4.2 Admin Dashboard Home
+
+Contents:
+
+- Welcome message (e.g. “Welcome, Kaur Kollection Sydney”)
+- Key metrics:
+  - Total revenue (last 30 days)
+  - Number of orders (last 30 days)
+  - Average order value
+- Cards/links:
+  - “Add New Product”
+  - “View All Products”
+  - “View Orders”
+  - “Settings”
+
+Design must use big, clear buttons and text.
+
+---
+
+### 4.3 Add Product Page
+
+This is critical and must be very simple.
+
+Fields:
+
+1. **Product Images**
+   - Button: “Take Photo with Camera”
+     - Opens phone camera (rear camera)
+     - After capture, the image is sent to backend for background removal.
+   - Optionally: “Upload from Gallery”
+   - Show preview of:
+     - Original image
+     - Background-removed image
+   - Allow selecting which image to use (or default to background-removed).
+
+2. **Basic Info**
+   - Product Title (text)
+   - Category (dropdown with options like: Suits, Kurtis, Sarees, Dupattas, Juttis, Kidswear, Home & Decor, Kitchen & Household)
+   - Description (multi-line text box, optional but recommended)
+
+3. **Pricing**
+   - Price (required)
+   - MRP (optional “original price” to show discount)
+   - Optionally: field to mark if “On Sale”
+
+4. **Variants (Simple)**
+   - Sizes (multi-select or text with comma-separated list, e.g. S, M, L, XL)
+   - Colors (multi-select or free text, e.g. “Maroon, Mustard, Emerald Green”)
+
+5. **Inventory**
+   - Stock quantity (optional - if left blank, can treat as “in stock” without limits)
+
+6. **Flags**
+   - Featured product (checkbox)
+   - New arrival (checkbox)
+   - Imported (checkbox)
+   - Limited stock (checkbox)
+
+7. **Save Button**
+   - On click, validates fields.
+   - Calls backend API to:
+     - Upload image to Supabase Storage.
+     - Create product record in database with image URL.
+
+After saving:
+
+- Show a message: “Product saved successfully!”
+- Option: “Add another product” and “Go to product list”
+
+---
+
+### 4.4 View / Edit Products Page
+
+Functionality:
+
+- Paginated list of all products, showing:
+  - Thumbnail
+  - Title
+  - Category
+  - Price
+  - Stock
+  - Featured badge (if applicable)
+- Search bar (by title)
+- Filters (by category)
+
+Actions per product:
+
+- Edit (opens same form as Add Product, pre-filled)
+- Delete (with confirmation)
+- Toggle Featured
+
+---
+
+### 4.5 Orders Page (Admin)
+
+Functionality:
+
+- Table of orders:
+  - Order ID
+  - Date
+  - Customer email
+  - Total Amount
+  - Payment Status (Paid/Refunded)
+  - Fulfilment Status (Pending / Shipped / Delivered)
+- Ability to click an order to see details:
+  - Line items (products, quantities)
+  - Prices
+  - Customer info (if available from Stripe)
+  - Stripe session ID reference
+
+Actions:
+
+- Dropdown or button to mark order status:
+  - Pending → Shipped → Delivered
+- Option to add internal note (optional)
+
+---
+
+### 4.6 Settings Page
+
+Simple settings for the shop:
+
+- Shop name (Kaur Kollection Sydney)
+- Primary contact email
+- WhatsApp number (used for chat links)
+- Currency (AUD or INR display – Stripe can still charge in a chosen currency)
+- Shipping rules:
+  - Flat shipping fee
+  - Free shipping over X amount
+- Home page banner text
+
+All settings are stored in a simple settings table in Supabase.
+
+---
+
+## 5. DATABASE FUNCTIONALITY (SUPABASE)
+
+Use Supabase Postgres as the central data store.
+
+### 5.1 Products
+
+Store product information including:
+
+- ID
+- Title
+- Description
+- Price
+- MRP
+- Category
+- Sizes (array or JSON)
+- Colors (array or JSON)
+- Stock quantity
+- Flags: featured, new, imported, limited
+- Created at / Updated at timestamps
+
+### 5.2 Product Images
+
+Store mappings:
+
+- ID
+- Product ID
+- Image URL
+- Sort order (to control which image is main)
+
+### 5.3 Orders
+
+Orders table should include:
+
+- ID
+- Stripe session ID
+- Stripe payment intent ID (optional for deeper tracking)
+- Customer email
+- Items (JSON array: product id, title, price, quantity, size, color)
+- Subtotal
+- Shipping fee
+- Total amount
+- Payment status (e.g. paid, refunded)
+- Fulfilment status (pending, shipped, delivered)
+- Created at
+
+### 5.4 Settings
+
+Simple single-row (or key–value) configuration:
+
+- Shop name
+- WhatsApp number
+- Currency display code
+- Flat shipping fee
+- Free shipping threshold
+- Banner text
+
+---
+
+## 6. STRIPE FUNCTIONALITY
+
+Stripe must be used as a **payment gateway** only. We do *not* manage products directly inside Stripe.
+
+### 6.1 Stripe Checkout Session Creation
+
+When user clicks “Proceed to Checkout”:
+
+- Frontend sends cart items to backend.
+- Backend:
+  - Validates each product against Supabase (price, availability).
+  - Uses **dynamic prices** in Stripe Checkout:
+    - For each cart item, backend constructs line_item with price_data using the product’s price from Supabase.
+  - Creates a Stripe Checkout Session with:
+    - Line items
+    - Currency (e.g. AUD)
+    - Mode: “payment”
+    - Success URL: `/order-confirmed?session_id=...`
+    - Cancel URL: `/cart`
+
+- Backend returns the session URL.
+- Frontend redirects to that URL.
+
+### 6.2 Stripe Webhook
+
+Backend must expose a webhook endpoint that Stripe can call after payment events.
+
+- On `checkout.session.completed`:
+  - Read the session data.
+  - Optionally expand line items if needed.
+  - Create an Order row in Supabase:
+    - Save Stripe session ID, email, items, amount, etc.
+    - Set payment status to “paid”.
+    - Set fulfilment status to “pending”.
+
+- Handle idempotency (avoid creating duplicate orders).
+
+### 6.3 Admin and Stripe
+
+The admin **does NOT** interact with Stripe directly.
+- No need to create Stripe products.
+- No need to log in to Stripe except to see payouts and standard dashboard rarely.
+
+All day-to-day operations are done in the admin dashboard.
+
+---
+
+## 7. CAMERA & BACKGROUND REMOVAL FUNCTIONALITY
+
+This is a core feature for adding products.
+
+### 7.1 Frontend Camera Capture (Functional Requirements)
+
+On the Add Product page:
+
+- Button: “Take Photo with Camera”
+- When clicked on mobile:
+  - Opens rear camera
+  - User captures photo
+- The image is read as file/blob or base64 string.
+- Optionally show a small preview while processing.
+
+### 7.2 Sending Image for Background Removal
+
+Flow:
+
+1. Frontend uploads the captured image to the backend via an API endpoint (e.g. `/api/remove-background`).
+2. Backend forwards the image to a background removal service:
+   - e.g. ClipDrop, Remove.bg, or similar REST API
+3. Background removal service returns a processed image (PNG with transparent/white background).
+4. Backend returns processed image (or its URL) to the frontend.
+
+### 7.3 Preview & Confirmation
+
+- Once the frontend receives the background-removed image:
+  - Show a preview.
+  - Allow admin to:
+    - Accept and use this version.
+    - Optionally fallback to original image if something goes wrong.
+
+### 7.4 Final Upload
+
+- When admin presses “Save Product”, the final chosen image (background removed) is uploaded via the backend to Supabase Storage.
+- The final Supabase image URL is stored in the product_images table and linked to the product.
+
+---
+
+## 8. SEARCH & FILTER FUNCTIONALITY
+
+Customers should have:
+
+- Search bar on the top nav:
+  - Searches by product title and optionally category or tags.
+- Basic filters on category pages:
+  - Price min/max
+  - Size(s)
+  - Color(s)
+  - Category
+- All filters should be combinable.
+
+The implementation can be done via database queries or client-side filtering if dataset is small initially.
+
+---
+
+## 9. UX CONSIDERATIONS FOR 50+ ADMIN USER
+
+- Large fonts and clear labels in admin dashboard.
+- Use plain language:
+  - “Add New Product” instead of “Create Listing”
+  - “Orders” instead of “Transactions”
+- Avoid technical jargon like “SKU” unless necessary.
+- Keep forms short and grouped:
+  - Section headers: “Photos”, “Basic details”, “Price”, “Sizes & Colors”.
+- Provide clear success error messages, e.g.:
+  - “Image upload failed. Please check your internet connection and try again.”
+  - “Product saved successfully!”
+
+---
+
+## 10. OPTIONAL BUT NICE-TO-HAVE FEATURES
+
+If time and budget allow, add:
+
+- **Wishlist** for customers (save products to favorites).
+- **COD (Cash on Delivery)** option:
+  - Instead of Stripe, submit an order as COD and mark as “COD Pending” in orders table.
+- **Multi-language support**:
+  - English + Punjabi labels
+- **Promo section**:
+  - Highlight “Buy 2 Get 1 Free” or seasonal sales.
+
+---
+
+## SUMMARY
+
+Create a **simple, Indian-themed e-commerce site** for Kaur Kollection Sydney, with:
+
+- Clean storefront (like Uphar Handicrafts structure)
+- Very user-friendly admin panel for a 50+ owner
+- Camera-based product image capture
+- Automatic background removal of product images
+- Supabase-backed catalog and orders
+- Stripe Checkout with dynamic pricing from our database
+- Full order tracking and simple analytics in admin
+
+The focus is **simplicity for the store owner** and a **smooth shopping experience** for customers.

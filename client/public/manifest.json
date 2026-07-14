@@ -1,0 +1,39 @@
+{
+  "name": "Kaur Kollection Admin",
+  "short_name": "KK Admin",
+  "description": "Manage your Kaur Kollection store - orders, products, and inventory",
+  "start_url": "/admin",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#631D28",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "/icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "/favicon.png",
+      "sizes": "32x32",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ],
+  "categories": ["business", "shopping"],
+  "shortcuts": [
+    {
+      "name": "Orders",
+      "short_name": "Orders",
+      "description": "View and manage orders",
+      "url": "/admin/orders"
+    },
+    {
+      "name": "Add Product",
+      "short_name": "Add",
+      "description": "Add a new product",
+      "url": "/admin/add-product"
+    }
+  ]
+}
